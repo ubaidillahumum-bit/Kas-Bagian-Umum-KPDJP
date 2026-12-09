@@ -69,7 +69,7 @@
       <div id="toastMsg" class="hidden rounded-xl px-4 py-3 text-xs sm:text-sm font-medium border"></div>
 
       <!-- Ringkasan Saldo -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
         <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
           <p class="text-xs font-semibold text-slate-500 uppercase">Total Uang Masuk</p>
           <p id="totalMasukCard" class="text-xl sm:text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
@@ -78,13 +78,17 @@
           <p class="text-xs font-semibold text-slate-500 uppercase">Total Pengeluaran</p>
           <p id="totalKeluarCard" class="text-xl sm:text-2xl font-bold text-rose-600 mt-1">Rp 0</p>
         </div>
-        <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border-l-4 border-blue-700">
-          <p class="text-xs font-semibold text-slate-500 uppercase">Saldo Kas Terupdate</p>
-          <p id="saldoAkhirCard" class="text-xl sm:text-2xl font-bold text-blue-950 mt-1">Rp 0</p>
+        <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border-l-4 border-cyan-600">
+          <p id="saldoBulanSaatIniLabel" class="text-xs font-semibold text-slate-500 uppercase">Total Saldo Bulan Saat Ini</p>
+          <p id="saldoBulanSaatIniCard" class="text-xl sm:text-2xl font-bold text-cyan-700 mt-1">Rp 0</p>
         </div>
         <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border-l-4 border-indigo-600">
           <p id="saldoBulanTerakhirLabel" class="text-xs font-semibold text-slate-500 uppercase">Saldo Bulan Terakhir</p>
           <p id="saldoBulanTerakhirCard" class="text-xl sm:text-2xl font-bold text-indigo-700 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 sm:p-5 rounded-xl shadow-sm border-l-4 border-blue-700">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Saldo Akhir</p>
+          <p id="saldoAkhirCard" class="text-xl sm:text-2xl font-bold text-blue-950 mt-1">Rp 0</p>
         </div>
       </div>
 
@@ -710,6 +714,9 @@
       const totalKeluar = appData.rekapBulanan.reduce((s, r) => s + r.totalKeluar, 0);
       const saldoAkhir = totalMasuk - totalKeluar;
 
+      const currentMonthIdx = new Date().getMonth();
+      const bulanSaatIniItem = appData.rekapBulanan[currentMonthIdx] || appData.rekapBulanan[appData.rekapBulanan.length - 1];
+
       let bulanTerakhirItem = appData.rekapBulanan[0];
       for (let i = appData.rekapBulanan.length - 1; i >= 0; i--) {
         const item = appData.rekapBulanan[i];
@@ -721,11 +728,15 @@
 
       document.getElementById("totalMasukCard").textContent = formatRp(totalMasuk);
       document.getElementById("totalKeluarCard").textContent = formatRp(totalKeluar);
-      document.getElementById("saldoAkhirCard").textContent = formatRp(saldoAkhir);
+      document.getElementById("saldoBulanSaatIniLabel").textContent =
+        `Total Saldo Bulan Saat Ini (${bulanSaatIniItem ? bulanSaatIniItem.bulan : "-"})`;
+      document.getElementById("saldoBulanSaatIniCard").textContent =
+        formatRp(bulanSaatIniItem ? bulanSaatIniItem.saldoKumulatif : 0);
       document.getElementById("saldoBulanTerakhirLabel").textContent =
         `Saldo Bulan Terakhir (${bulanTerakhirItem ? bulanTerakhirItem.bulan : "-"})`;
       document.getElementById("saldoBulanTerakhirCard").textContent =
         formatRp(bulanTerakhirItem ? bulanTerakhirItem.saldoKumulatif : 0);
+      document.getElementById("saldoAkhirCard").textContent = formatRp(saldoAkhir);
 
       const r = appData.rekapBulanan;
       document.getElementById("rekapBody").innerHTML = `
