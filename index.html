@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kas Paguyuban Bagian Umum - KPDJP Lantai 6 Cakti</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+  <div id="app" class="min-h-screen p-4 md:p-8">
+    <div class="max-w-7xl mx-auto space-y-6">
+      <!-- Header -->
+      <div class="bg-blue-950 text-white p-6 rounded-2xl shadow-md flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">
+            KAS PAGUYUBAN BAGIAN UMUM
+          </h1>
+          <p class="text-blue-200 text-sm">
+            KPDJP Lantai 6 Gedung Cakti • Dasbor Monitoring & Transaksi Kas
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="lastUpdate" class="text-xs text-blue-200"></span>
+          <button
+            onclick="fetchData()"
+            class="bg-amber-400 hover:bg-amber-500 text-blue-950 font-semibold px-4 py-2 rounded-lg text-sm transition"
+          >
+            Refresh Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Ringkasan Saldo -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-emerald-500">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Uang Masuk</p>
+          <p id="totalMasukCard" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-rose-500">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Total Pengeluaran</p>
+          <p id="totalKeluarCard" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-5 rounded-xl shadow-sm border-l-4 border-blue-700">
+          <p class="text-xs font-semibold text-slate-500 uppercase">Saldo Kas Terupdate</p>
+          <p id="saldoAkhirCard" class="text-2xl font-bold text-blue-950 mt-1">Rp 0</p>
+        </div>
+      </div>
+
+      <!-- Navigasi Tab -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
+        <button id="tabBtn-monitoring" onclick="switchTab('monitoring')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-950 text-white">
+          Monitoring Iuran & Saldo
+        </button>
+        <button id="tabBtn-transaksi" onclick="switchTab('transaksi')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-200">
+          Input Bayar, Masuk & Keluar
+        </button>
+        <button id="tabBtn-pegawai" onclick="switchTab('pegawai')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-200">
+          Pegawai & Mutasi
+        </button>
+      </div>
+
+      <!-- Status Loading / Error -->
+      <div id="statusBanner" class="bg-white p-5 rounded-xl shadow-sm text-sm text-slate-600">
+        Memuat data dari Google Sheets...
+      </div>
+
+      <!-- TAB 1: MONITORING -->
+      <div id="tab-monitoring" class="hidden space-y-6">
+        <div class="bg-white p-5 rounded-xl shadow-sm overflow-x-auto">
+          <h2 class="font-bold text-base mb-3 text-slate-800">
+            Rekap Uang Masuk, Pengeluaran & Saldo Per Bulan
+          </h2>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b">
+                <th class="p-2">Uraian</th>
+                <th class="p-2 text-right">Jan</th>
+                <th class="p-2 text-right">Feb</th>
+                <th class="p-2 text-right">Mar</th>
+                <th class="p-2 text-right">Apr</th>
+                <th class="p-2 text-right">Mei</th>
+                <th class="p-2 text-right">Jun</th>
+                <th class="p-2 text-right">Jul</th>
+                <th class="p-2 text-right">Agu</th>
+                <th class="p-2 text-right">Sep</th>
+                <th class="p-2 text-right">Okt</th>
+                <th class="p-2 text-right">Nov</th>
+                <th class="p-2 text-right">Des</th>
+              </tr>
+            </thead>
+            <tbody id="rekapBody"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white p-5 rounded-xl shadow-sm">
+          <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <div>
+              <h2 class="font-bold text-base">Monitoring Pembayaran Iuran Pegawai</h2>
+              <p class="text-xs text-rose-600 font-medium mt-0.5">
+                Sel merah menandakan tanggal 1–10 bulan berjalan dan iuran belum lunas.
+              </p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input
+                id="searchNama"
+                type="text"
+                placeholder="Cari nama pegawai..."
+                oninput="renderMonitoring()"
+                class="border rounded-lg px-3 py-1.5 text-xs bg-white"
+              />
+              <select id="filterUnit" onchange="renderMonitoring()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <option value="ALL">Semua Unit / Satker</option>
+                <option value="Bagian Umum">Bagian Umum</option>
+                <option value="Subbag TU">Subbag TU</option>
+                <option value="Subbag Urdal">Subbag Urdal</option>
+                <option value="Subbag Protojadin">Subbag Protojadin</option>
+                <option value="Subbag Sarpras">Subbag Sarpras</option>
+              </select>
+              <select id="filterStatus" onchange="renderMonitoring()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
+                <option value="Aktif">Aktif</option>
+                <option value="Tidak Aktif">Tidak Aktif</option>
+                <option value="ALL">Semua Status</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs border-collapse">
+              <thead>
+                <tr class="bg-slate-800 text-white">
+                  <th class="p-2 text-left">Nama Pegawai</th>
+                  <th class="p-2 text-left">Jabatan & Unit</th>
+                  <th class="p-2 text-right">Standar</th>
+                  <th class="p-2 text-center">Jan</th>
+                  <th class="p-2 text-center">Feb</th>
+                  <th class="p-2 text-center">Mar</th>
+                  <th class="p-2 text-center">Apr</th>
+                  <th class="p-2 text-center">Mei</th>
+                  <th class="p-2 text-center">Jun</th>
+                  <th class="p-2 text-center">Jul</th>
+                  <th class="p-2 text-center">Agu</th>
+                  <th class="p-2 text-center">Sep</th>
+                  <th class="p-2 text-center">Okt</th>
+                  <th class="p-2 text-center">Nov</th>
+                  <th class="p-2 text-center">Des</th>
+                </tr>
+              </thead>
+              <tbody id="pegawaiMonitoringBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: TRANSAKSI -->
+      <div id="tab-transaksi" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+          <h2 class="font-bold text-base text-blue-950">Input Pembayaran Iuran Kas</h2>
+          <p class="text-xs text-slate-500">
+            Pembayaran melebihi nominal standar otomatis dialokasikan ke bulan berikutnya.
+          </p>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Pegawai</label>
+            <select id="bayarPegawai" onchange="onSelectBayarPegawai()" class="w-full border rounded-lg p-2 text-sm"></select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Mulai Bulan</label>
+              <select id="bayarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nominal Bayar (Rp)</label>
+              <input id="bayarNominal" type="number" value="100000" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Keterangan</label>
+            <input id="bayarKet" type="text" placeholder="Contoh: Transfer / Tunai" class="w-full border rounded-lg p-2 text-sm" />
+          </div>
+          <button onclick="submitBayarKas()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
+            Simpan Pembayaran
+          </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+          <h2 class="font-bold text-base text-blue-950">Input Uang Masuk Manual & Pengeluaran</h2>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jenis Transaksi</label>
+              <select id="manualTipe" class="w-full border rounded-lg p-2 text-sm">
+                <option value="INPUT_PENGELUARAN">Pengeluaran Kas</option>
+                <option value="INPUT_MASUK_MANUAL">Uang Masuk Manual</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Bulan</label>
+              <select id="manualBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nominal (Rp)</label>
+            <input id="manualNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Keterangan</label>
+            <input id="manualKet" type="text" placeholder="Uraian pemasukan atau pengeluaran" class="w-full border rounded-lg p-2 text-sm" />
+          </div>
+          <button onclick="submitManual()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+            Simpan Transaksi
+          </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
+          <h2 class="font-bold text-base mb-3">Riwayat & Tanggal Waktu Pembayaran Kas</h2>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b">
+                <th class="p-2">Tanggal & Waktu</th>
+                <th class="p-2">Nama / Sumber</th>
+                <th class="p-2">Unit</th>
+                <th class="p-2 text-right">Nominal</th>
+                <th class="p-2">Alokasi Bulan</th>
+                <th class="p-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="logMasukBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: PEGAWAI & MUTASI -->
+      <div id="tab-pegawai" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4 h-fit">
+          <h2 class="font-bold text-base">Tambah Pegawai Baru</h2>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Nama Lengkap</label>
+            <input id="pegawaiNama" type="text" class="w-full border rounded-lg p-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Jabatan & Standar Iuran</label>
+            <select id="pegawaiJabatan" class="w-full border rounded-lg p-2 text-sm">
+              <option value="Pelaksana">Pelaksana (Rp 100.000/bln)</option>
+              <option value="Sekretaris">Sekretaris (Rp 100.000/bln)</option>
+              <option value="Kepala Subbag">Kepala Subbag (Rp 300.000/bln)</option>
+              <option value="Kepala Bagian">Kepala Bagian (Rp 1.000.000/bln)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Unit / Satker</label>
+            <select id="pegawaiUnit" class="w-full border rounded-lg p-2 text-sm">
+              <option value="Bagian Umum">Bagian Umum</option>
+              <option value="Subbag TU">Subbag TU</option>
+              <option value="Subbag Urdal">Subbag Urdal</option>
+              <option value="Subbag Protojadin">Subbag Protojadin</option>
+              <option value="Subbag Sarpras">Subbag Sarpras</option>
+            </select>
+          </div>
+          <button onclick="submitTambahPegawai()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
+            Tambah Pegawai
+          </button>
+        </div>
+
+        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
+          <h2 class="font-bold text-base mb-3">Daftar Pegawai & Status Aktif / Mutasi Keluar</h2>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 border-b">
+                <th class="p-2">Nama</th>
+                <th class="p-2">Jabatan</th>
+                <th class="p-2">Unit</th>
+                <th class="p-2 text-right">Iuran</th>
+                <th class="p-2 text-center">Status</th>
+                <th class="p-2 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pegawaiKelolaBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbzgNibp_NyY_uC45M7qFV0WTAGWtCT3l2SzB4IrXhLlVPM31LtzOLSX0Brcp0eNGFze/exec";
+    const BULAN_LIST = [
+      "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+      "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+    ];
+
+    let appData = null;
+
+    const formatRp = (num) =>
+      new Intl.NumberFormat("id-ID", {
+        style: "currency",
+        currency: "IDR",
+        maximumFractionDigits: 0
+      }).format(Number(num) || 0);
+
+    function initMonthDropdowns() {
+      ["bayarBulan", "manualBulan"].forEach((id) => {
+        const el = document.getElementById(id);
+        el.innerHTML = BULAN_LIST.map((b) => `<option value="${b}">${b}</option>`).join("");
+      });
+    }
+
+    function switchTab(tabName) {
+      ["monitoring", "transaksi", "pegawai"].forEach((t) => {
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
+        const btn = document.getElementById("tabBtn-" + t);
+        if (t === tabName) {
+          btn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-blue-950 text-white";
+        } else {
+          btn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-200";
+        }
+      });
+    }
+
+    async function fetchData() {
+      const banner = document.getElementById("statusBanner");
+      banner.classList.remove("hidden");
+      banner.textContent = "Memuat data terbaru dari Google Sheets...";
+      try {
+        const res = await fetch(`${GAS_URL}?t=${Date.now()}`, { cache: "no-store" });
+        const json = await res.json();
+        appData = json;
+        banner.classList.add("hidden");
+        document.getElementById("tab-monitoring").classList.remove("hidden");
+        document.getElementById("lastUpdate").textContent = "Update: " + new Date().toLocaleTimeString("id-ID");
+        renderAll();
+      } catch (err) {
+        banner.innerHTML = `<span class="text-rose-700 font-semibold">Gagal memuat data:</span> Pastikan Web App Google Apps Script di-deploy dengan akses <b>Anyone</b>.`;
+      }
+    }
+
+    function renderAll() {
+      if (!appData) return;
+
+      const totalMasuk = appData.rekapBulanan.reduce((s, r) => s + r.totalMasuk, 0);
+      const totalKeluar = appData.rekapBulanan.reduce((s, r) => s + r.totalKeluar, 0);
+      const saldoAkhir = totalMasuk - totalKeluar;
+
+      document.getElementById("totalMasukCard").textContent = formatRp(totalMasuk);
+      document.getElementById("totalKeluarCard").textContent = formatRp(totalKeluar);
+      document.getElementById("saldoAkhirCard").textContent = formatRp(saldoAkhir);
+
+      // Rekap Bulanan
+      const r = appData.rekapBulanan;
+      document.getElementById("rekapBody").innerHTML = `
+        <tr class="border-b text-emerald-700">
+          <td class="p-2 font-semibold">Uang Masuk</td>
+          ${r.map((x) => `<td class="p-2 text-right">${x.totalMasuk.toLocaleString("id-ID")}</td>`).join("")}
+        </tr>
+        <tr class="border-b text-rose-700">
+          <td class="p-2 font-semibold">Pengeluaran</td>
+          ${r.map((x) => `<td class="p-2 text-right">${x.totalKeluar.toLocaleString("id-ID")}</td>`).join("")}
+        </tr>
+        <tr class="bg-blue-50 font-bold text-blue-950">
+          <td class="p-2">Saldo Terupdate</td>
+          ${r.map((x) => `<td class="p-2 text-right">${x.saldoKumulatif.toLocaleString("id-ID")}</td>`).join("")}
+        </tr>
+      `;
+
+      renderMonitoring();
+      renderTransaksiFormAndLog();
+      renderKelolaPegawai();
+    }
+
+    function renderMonitoring() {
+      const unitFilter = document.getElementById("filterUnit").value;
+      const statusFilter = document.getElementById("filterStatus").value;
+      const search = document.getElementById("searchNama").value.toLowerCase();
+
+      const list = appData.pegawai.filter((p) => {
+        const mUnit = unitFilter === "ALL" || p.unit.trim() === unitFilter;
+        const mStatus = statusFilter === "ALL" || p.status === statusFilter;
+        const mNama = p.nama.toLowerCase().includes(search);
+        return mUnit && mStatus && mNama;
+      });
+
+      document.getElementById("pegawaiMonitoringBody").innerHTML = list
+        .map((p) => {
+          const cells = BULAN_LIST.map((b) => {
+            const cell = p.pembayaran[b] || { nominal: 0, lunas: false, tandaMerah: false };
+            let cls = "text-slate-400";
+            let txt = "-";
+            if (cell.lunas) {
+              cls = "bg-emerald-100 text-emerald-800 font-semibold";
+              txt = cell.nominal.toLocaleString("id-ID");
+            } else if (cell.tandaMerah) {
+              cls = "bg-rose-600 text-white font-bold";
+              txt = "TGL 1-10";
+            } else if (cell.nominal > 0) {
+              cls = "bg-amber-100 text-amber-800";
+              txt = cell.nominal.toLocaleString("id-ID");
+            }
+            return `<td class="p-2 text-center border-l ${cls}">${txt}</td>`;
+          }).join("");
+
+          return `
+            <tr class="border-b hover:bg-slate-50">
+              <td class="p-2 font-semibold whitespace-nowrap">
+                ${p.nama}
+                ${p.status !== "Aktif" ? `<span class="ml-1 px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded text-[10px]">${p.status}</span>` : ""}
+              </td>
+              <td class="p-2 whitespace-nowrap text-slate-600">${p.jabatan} • <span class="font-medium">${p.unit}</span></td>
+              <td class="p-2 text-right font-medium">${Number(p.standarIuran).toLocaleString("id-ID")}</td>
+              ${cells}
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    function renderTransaksiFormAndLog() {
+      const sel = document.getElementById("bayarPegawai");
+      const currentVal = sel.value;
+      const aktif = appData.pegawai.filter((p) => p.status === "Aktif");
+      sel.innerHTML =
+        `<option value="">-- Pilih Pegawai Aktif --</option>` +
+        aktif
+          .map(
+            (p) =>
+              `<option value="${p.rowNumber}" data-standar="${p.standarIuran}">${p.nama} (${p.jabatan} - ${formatRp(p.standarIuran)})</option>`
+          )
+          .join("");
+      if (currentVal) sel.value = currentVal;
+
+      document.getElementById("logMasukBody").innerHTML = appData.logMasuk
+        .map(
+          (log) => `
+            <tr class="border-b">
+              <td class="p-2 font-mono text-slate-600 whitespace-nowrap">${log.waktu}</td>
+              <td class="p-2 font-semibold">${log.nama}</td>
+              <td class="p-2">${log.unit}</td>
+              <td class="p-2 text-right font-bold text-emerald-700">${formatRp(log.nominal)}</td>
+              <td class="p-2 text-blue-900">${log.alokasi}</td>
+              <td class="p-2 text-slate-500">${log.keterangan}</td>
+            </tr>
+          `
+        )
+        .join("");
+    }
+
+    function onSelectBayarPegawai() {
+      const sel = document.getElementById("bayarPegawai");
+      const opt = sel.options[sel.selectedIndex];
+      if (opt && opt.dataset.standar) {
+        document.getElementById("bayarNominal").value = opt.dataset.standar;
+      }
+    }
+
+    function renderKelolaPegawai() {
+      document.getElementById("pegawaiKelolaBody").innerHTML = appData.pegawai
+        .map((p) => {
+          const nextStatus = p.status === "Aktif" ? "Tidak Aktif" : "Aktif";
+          const btnLabel = p.status === "Aktif" ? "Mutasi Keluar" : "Aktifkan";
+          const badgeCls =
+            p.status === "Aktif" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+          return `
+            <tr class="border-b">
+              <td class="p-2 font-semibold">${p.nama}</td>
+              <td class="p-2">${p.jabatan}</td>
+              <td class="p-2">${p.unit}</td>
+              <td class="p-2 text-right">${formatRp(p.standarIuran)}</td>
+              <td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full font-semibold ${badgeCls}">${p.status}</span></td>
+              <td class="p-2 text-center">
+                <button onclick="ubahStatusPegawai(${p.rowNumber}, '${nextStatus}')" class="underline text-blue-700 hover:text-blue-950 font-medium">
+                  ${btnLabel}
+                </button>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    async function sendPost(payload) {
+      await fetch(GAS_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      await new Promise((r) => setTimeout(r, 1200));
+      await fetchData();
+      alert("Data berhasil disimpan ke Google Sheets.");
+    }
+
+    function submitBayarKas() {
+      const rowNumber = document.getElementById("bayarPegawai").value;
+      const bulanMulai = document.getElementById("bayarBulan").value;
+      const nominalBayar = Number(document.getElementById("bayarNominal").value);
+      const keterangan = document.getElementById("bayarKet").value;
+      if (!rowNumber || nominalBayar <= 0) return alert("Pilih pegawai dan isi nominal.");
+      sendPost({ action: "BAYAR_KAS", rowNumber, bulanMulai, nominalBayar, keterangan });
+    }
+
+    function submitManual() {
+      const action = document.getElementById("manualTipe").value;
+      const bulan = document.getElementById("manualBulan").value;
+      const nominal = Number(document.getElementById("manualNominal").value);
+      const keterangan = document.getElementById("manualKet").value;
+      if (nominal <= 0) return alert("Isi nominal lebih dari 0.");
+      sendPost({ action, bulan, nominal, keterangan });
+    }
+
+    function submitTambahPegawai() {
+      const nama = document.getElementById("pegawaiNama").value.trim();
+      const jabatan = document.getElementById("pegawaiJabatan").value;
+      const unit = document.getElementById("pegawaiUnit").value;
+      if (!nama) return alert("Isi nama pegawai.");
+      document.getElementById("pegawaiNama").value = "";
+      sendPost({ action: "TAMBAH_PEGAWAI", nama, jabatan, unit });
+    }
+
+    function ubahStatusPegawai(rowNumber, status) {
+      sendPost({ action: "UBAH_STATUS", rowNumber, status });
+    }
+
+    initMonthDropdowns();
+    fetchData();
+  </script>
+</body>
+</html>
