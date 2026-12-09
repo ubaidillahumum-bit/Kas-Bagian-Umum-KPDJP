@@ -20,8 +20,18 @@
             KPDJP Lantai 6 Gedung Cakti • Dasbor Monitoring & Transaksi Kas
           </p>
         </div>
-        <div class="flex items-center gap-3">
-          <span id="lastUpdate" class="text-xs text-blue-200"></span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="lastUpdate" class="text-xs text-blue-200 mr-1"></span>
+          <span id="authBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+            Mode Lihat (Update: PIN 1111)
+          </span>
+          <button
+            id="lockBtn"
+            onclick="toggleAuth()"
+            class="bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-2 rounded-lg text-xs transition"
+          >
+            Buka Kunci PIN
+          </button>
           <button
             onclick="fetchData()"
             class="bg-amber-400 hover:bg-amber-500 text-blue-950 font-semibold px-4 py-2 rounded-lg text-sm transition"
@@ -30,6 +40,9 @@
           </button>
         </div>
       </div>
+
+      <!-- Notifikasi Halus (Tanpa Pop-up Alert) -->
+      <div id="toastMsg" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
 
       <!-- Ringkasan Saldo -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -67,33 +80,38 @@
 
       <!-- TAB 1: MONITORING -->
       <div id="tab-monitoring" class="hidden space-y-6">
-        <!-- Diagram Per Unit & Per Jabatan -->
+        <!-- Diagram Per Unit / Divisi -->
         <div class="bg-white p-5 rounded-xl shadow-sm space-y-4">
           <div class="flex flex-wrap justify-between items-center gap-3">
             <div>
-              <h2 class="font-bold text-base text-slate-800">Diagram Per Unit & Per Jabatan</h2>
-              <p class="text-xs text-slate-500">Visualisasi distribusi pegawai aktif dan akumulasi pembayaran kas</p>
+              <h2 class="font-bold text-base text-slate-800">Diagram Per Unit / Divisi (Urdal, Protojadin, Sarpras, TU, Bagian Umum)</h2>
+              <p class="text-xs text-slate-500">Perbandingan jumlah pegawai aktif, total kas terbayar, dan kepatuhan bayar per unit</p>
             </div>
             <div class="flex items-center gap-2">
-              <label for="chartMetric" class="text-xs font-semibold text-slate-600">Tampilkan:</label>
-              <select id="chartMetric" onchange="renderCharts()" class="border rounded-lg px-3 py-1.5 text-xs bg-white font-medium">
-                <option value="jumlah">Jumlah Pegawai (Aktif)</option>
-                <option value="terbayar">Total Kas Terbayar (Rp)</option>
-                <option value="standar">Standar Iuran / Bulan (Rp)</option>
-              </select>
+              <label for="chartBulanSelect" class="text-xs font-semibold text-slate-600">Bulan Status:</label>
+              <select id="chartBulanSelect" onchange="renderUnitCharts()" class="border rounded-lg px-3 py-1.5 text-xs bg-white font-medium"></select>
             </div>
           </div>
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="border rounded-xl p-4 bg-slate-50/50">
-              <h3 class="text-sm font-bold text-blue-950 mb-3">Diagram Per Unit / Satker</h3>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="border rounded-xl p-4 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Jumlah Pegawai Aktif per Unit</h3>
               <div class="h-64">
-                <canvas id="chartUnit"></canvas>
+                <canvas id="chartUnitJumlah"></canvas>
               </div>
             </div>
-            <div class="border rounded-xl p-4 bg-slate-50/50">
-              <h3 class="text-sm font-bold text-blue-950 mb-3">Diagram Per Jabatan</h3>
+
+            <div class="border rounded-xl p-4 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Total Kas Terbayar per Unit (Rp)</h3>
               <div class="h-64">
-                <canvas id="chartJabatan"></canvas>
+                <canvas id="chartUnitNominal"></canvas>
+              </div>
+            </div>
+
+            <div class="border rounded-xl p-4 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Lunas vs Belum Bayar per Unit</h3>
+              <div class="h-64">
+                <canvas id="chartUnitStatus"></canvas>
               </div>
             </div>
           </div>
@@ -144,7 +162,7 @@
                 class="border rounded-lg px-3 py-1.5 text-xs bg-white"
               />
               <select id="filterUnit" onchange="renderMonitoring()" class="border rounded-lg px-3 py-1.5 text-xs bg-white">
-                <option value="ALL">Semua Unit / Satker</option>
+                <option value="ALL">Semua Unit / Divisi</option>
                 <option value="Bagian Umum">Bagian Umum</option>
                 <option value="Subbag TU">Subbag TU</option>
                 <option value="Subbag Urdal">Subbag Urdal</option>
@@ -187,65 +205,87 @@
       </div>
 
       <!-- TAB 2: TRANSAKSI -->
-      <div id="tab-transaksi" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
-          <h2 class="font-bold text-base text-blue-950">Input Pembayaran Iuran Kas</h2>
-          <p class="text-xs text-slate-500">
-            Pembayaran melebihi nominal standar otomatis dialokasikan ke bulan berikutnya.
-          </p>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Nama Pegawai</label>
-            <select id="bayarPegawai" onchange="onSelectBayarPegawai()" class="w-full border rounded-lg p-2 text-sm"></select>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
+      <div id="tab-transaksi" class="hidden space-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- Form Bayar Kas -->
+          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h2 class="font-bold text-base text-blue-950">Input Pembayaran Iuran Kas</h2>
+            <p class="text-xs text-slate-500">
+              Pembayaran melebihi nominal standar otomatis dialokasikan ke bulan berikutnya.
+            </p>
             <div>
-              <label class="block text-xs font-semibold mb-1">Mulai Bulan</label>
-              <select id="bayarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+              <label class="block text-xs font-semibold mb-1">Nama Pegawai</label>
+              <select id="bayarPegawai" onchange="onSelectBayarPegawai()" class="w-full border rounded-lg p-2 text-sm"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-semibold mb-1">Mulai Bulan</label>
+                <select id="bayarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1">Nominal Bayar (Rp)</label>
+                <input id="bayarNominal" type="number" value="100000" class="w-full border rounded-lg p-2 text-sm" />
+              </div>
             </div>
             <div>
-              <label class="block text-xs font-semibold mb-1">Nominal Bayar (Rp)</label>
-              <input id="bayarNominal" type="number" value="100000" class="w-full border rounded-lg p-2 text-sm" />
+              <label class="block text-xs font-semibold mb-1">Keterangan</label>
+              <input id="bayarKet" type="text" placeholder="Contoh: Transfer / Tunai" class="w-full border rounded-lg p-2 text-sm" />
             </div>
+            <button onclick="submitBayarKas()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
+              Simpan Pembayaran
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Keterangan</label>
-            <input id="bayarKet" type="text" placeholder="Contoh: Transfer / Tunai" class="w-full border rounded-lg p-2 text-sm" />
-          </div>
-          <button onclick="submitBayarKas()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
-            Simpan Pembayaran
-          </button>
-        </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
-          <h2 class="font-bold text-base text-blue-950">Input Uang Masuk Manual & Pengeluaran</h2>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold mb-1">Jenis Transaksi</label>
-              <select id="manualTipe" class="w-full border rounded-lg p-2 text-sm">
-                <option value="INPUT_PENGELUARAN">Pengeluaran Kas</option>
-                <option value="INPUT_MASUK_MANUAL">Uang Masuk Manual</option>
-              </select>
-            </div>
+          <!-- Form Input Uang Masuk Manual -->
+          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h2 class="font-bold text-base text-emerald-800">Input Uang Masuk Manual</h2>
+            <p class="text-xs text-slate-500">
+              Catat dana masuk non-iuran per bulan ke dalam kas paguyuban.
+            </p>
             <div>
               <label class="block text-xs font-semibold mb-1">Bulan</label>
-              <select id="manualBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+              <select id="masukBulan" class="w-full border rounded-lg p-2 text-sm"></select>
             </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nominal Masuk (Rp)</label>
+              <input id="masukNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Keterangan</label>
+              <input id="masukKet" type="text" placeholder="Contoh: Donasi / Sisa kegiatan" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <button onclick="submitMasukManual()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+              Simpan Uang Masuk
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Nominal (Rp)</label>
-            <input id="manualNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
+
+          <!-- Form Input Pengeluaran Kas -->
+          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h2 class="font-bold text-base text-rose-800">Input Pengeluaran Kas</h2>
+            <p class="text-xs text-slate-500">
+              Catat pengeluaran dana kas per bulan untuk mengupdate saldo kas.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Bulan</label>
+              <select id="keluarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nominal Pengeluaran (Rp)</label>
+              <input id="keluarNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Keterangan</label>
+              <input id="keluarKet" type="text" placeholder="Contoh: Konsumsi rapat / Santunan" class="w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <button onclick="submitPengeluaran()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+              Simpan Pengeluaran Kas
+            </button>
           </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Keterangan</label>
-            <input id="manualKet" type="text" placeholder="Uraian pemasukan atau pengeluaran" class="w-full border rounded-lg p-2 text-sm" />
-          </div>
-          <button onclick="submitManual()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm">
-            Simpan Transaksi
-          </button>
         </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
-          <h2 class="font-bold text-base mb-3">Riwayat & Tanggal Waktu Pembayaran Kas</h2>
+        <!-- Tabel Dana Masuk & Waktu Pembayaran -->
+        <div class="bg-white p-6 rounded-xl shadow-sm overflow-x-auto">
+          <h2 class="font-bold text-base mb-3 text-emerald-800">Tabel Dana Masuk & Tanggal Waktu Pembayaran Kas</h2>
           <table class="w-full text-xs text-left border-collapse">
             <thead>
               <tr class="bg-slate-100 border-b">
@@ -258,6 +298,22 @@
               </tr>
             </thead>
             <tbody id="logMasukBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Tabel Dana Keluar -->
+        <div class="bg-white p-6 rounded-xl shadow-sm overflow-x-auto">
+          <h2 class="font-bold text-base mb-3 text-rose-800">Tabel Dana Keluar (Pengeluaran Kas)</h2>
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="bg-rose-50 border-b">
+                <th class="p-2">Tanggal & Waktu</th>
+                <th class="p-2">Bulan</th>
+                <th class="p-2 text-right">Nominal Keluar</th>
+                <th class="p-2">Keterangan</th>
+              </tr>
+            </thead>
+            <tbody id="logKeluarBody"></tbody>
           </table>
         </div>
       </div>
@@ -280,7 +336,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold mb-1">Unit / Satker</label>
+            <label class="block text-xs font-semibold mb-1">Unit / Divisi</label>
             <select id="pegawaiUnit" class="w-full border rounded-lg p-2 text-sm">
               <option value="Bagian Umum">Bagian Umum</option>
               <option value="Subbag TU">Subbag TU</option>
@@ -314,16 +370,55 @@
     </div>
   </div>
 
+  <!-- Modal Password Update Data -->
+  <div id="pinModal" class="hidden fixed inset-0 bg-slate-950/60 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
+      <div>
+        <h3 class="font-bold text-base text-blue-950">Password Update Data</h3>
+        <p class="text-xs text-slate-500 mt-1">
+          Membuka dashboard tidak memerlukan password. Masukkan password untuk menyimpan atau mengubah data.
+        </p>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold mb-1">Password</label>
+        <input
+          id="pinInput"
+          type="password"
+          placeholder="Masukkan password..."
+          onkeydown="if(event.key==='Enter') confirmPin()"
+          class="w-full border rounded-lg p-2.5 text-sm"
+        />
+        <p id="pinError" class="hidden text-xs text-rose-600 font-medium mt-1">
+          Password salah. Silakan coba lagi.
+        </p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button onclick="closePinModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
+          Batal
+        </button>
+        <button onclick="confirmPin()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-950 text-white hover:bg-blue-900">
+          Lanjutkan
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzgNibp_NyY_uC45M7qFV0WTAGWtCT3l2SzB4IrXhLlVPM31LtzOLSX0Brcp0eNGFze/exec";
+    const UPDATE_PIN = "1111";
     const BULAN_LIST = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
       "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     ];
 
     let appData = null;
-    let chartUnitInstance = null;
-    let chartJabatanInstance = null;
+    let isUnlocked = false;
+    let pendingAction = null;
+    let toastTimer = null;
+
+    let chartUnitJumlahInstance = null;
+    let chartUnitNominalInstance = null;
+    let chartUnitStatusInstance = null;
 
     const formatRp = (num) =>
       new Intl.NumberFormat("id-ID", {
@@ -332,8 +427,72 @@
         maximumFractionDigits: 0
       }).format(Number(num) || 0);
 
+    function showToast(message, type = "info") {
+      const el = document.getElementById("toastMsg");
+      const styles = {
+        success: "bg-emerald-50 text-emerald-800 border-emerald-200",
+        error: "bg-rose-50 text-rose-800 border-rose-200",
+        info: "bg-blue-50 text-blue-900 border-blue-200"
+      };
+      el.className = `rounded-xl px-4 py-3 text-sm font-medium border ${styles[type] || styles.info}`;
+      el.textContent = message;
+      el.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 4000);
+    }
+
+    function updateAuthUI() {
+      const badge = document.getElementById("authBadge");
+      const btn = document.getElementById("lockBtn");
+      if (isUnlocked) {
+        badge.textContent = "Mode Update Terbuka";
+        badge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30";
+        btn.textContent = "Kunci PIN";
+      } else {
+        badge.textContent = "Mode Lihat (Update: PIN 1111)";
+        badge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30";
+        btn.textContent = "Buka Kunci PIN";
+      }
+    }
+
+    function openPinModal(callback = null) {
+      pendingAction = callback;
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").classList.add("hidden");
+      document.getElementById("pinModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("pinInput").focus(), 50);
+    }
+
+    function closePinModal() {
+      pendingAction = null;
+      document.getElementById("pinModal").classList.add("hidden");
+    }
+
+    function confirmPin() {
+      const val = document.getElementById("pinInput").value.trim();
+      if (val === UPDATE_PIN) {
+        isUnlocked = true;
+        updateAuthUI();
+        const act = pendingAction;
+        closePinModal();
+        if (typeof act === "function") act();
+      } else {
+        document.getElementById("pinError").classList.remove("hidden");
+      }
+    }
+
+    function toggleAuth() {
+      if (isUnlocked) {
+        isUnlocked = false;
+        updateAuthUI();
+        showToast("Mode update dikunci kembali.", "info");
+      } else {
+        openPinModal(() => showToast("Password benar. Mode update data aktif.", "success"));
+      }
+    }
+
     function initMonthDropdowns() {
-      ["bayarBulan", "manualBulan"].forEach((id) => {
+      ["bayarBulan", "masukBulan", "keluarBulan", "chartBulanSelect"].forEach((id) => {
         const el = document.getElementById(id);
         el.innerHTML = BULAN_LIST.map((b) => `<option value="${b}">${b}</option>`).join("");
       });
@@ -350,7 +509,7 @@
         }
       });
       if (tabName === "monitoring" && appData) {
-        renderCharts();
+        renderUnitCharts();
       }
     }
 
@@ -378,41 +537,66 @@
       }, 0);
     }
 
-    function renderCharts() {
+    function renderUnitCharts() {
       if (!appData || !appData.pegawai) return;
-      const metric = document.getElementById("chartMetric").value;
+      const bulanDipilih = document.getElementById("chartBulanSelect").value || "Januari";
       const aktifPegawai = appData.pegawai.filter((p) => p.status === "Aktif");
 
-      const groupBy = (keyFn) => {
-        const map = {};
-        aktifPegawai.forEach((p) => {
-          const k = keyFn(p) || "Lainnya";
-          if (!map[k]) map[k] = 0;
-          if (metric === "jumlah") map[k] += 1;
-          else if (metric === "terbayar") map[k] += getTotalTerbayarPegawai(p);
-          else if (metric === "standar") map[k] += Number(p.standarIuran) || 0;
-        });
-        return map;
-      };
+      const stats = {};
+      aktifPegawai.forEach((p) => {
+        const unit = (p.unit || "Lainnya").trim();
+        if (!stats[unit]) {
+          stats[unit] = { jumlah: 0, terbayar: 0, lunas: 0, belum: 0 };
+        }
+        stats[unit].jumlah += 1;
+        stats[unit].terbayar += getTotalTerbayarPegawai(p);
+        const cell = p.pembayaran && p.pembayaran[bulanDipilih];
+        if (cell && cell.lunas) {
+          stats[unit].lunas += 1;
+        } else {
+          stats[unit].belum += 1;
+        }
+      });
 
-      const unitMap = groupBy((p) => (p.unit || "").trim());
-      const jabatanMap = groupBy((p) => (p.jabatan || "").trim());
+      const labels = Object.keys(stats);
+      const jumlahData = labels.map((u) => stats[u].jumlah);
+      const nominalData = labels.map((u) => stats[u].terbayar);
+      const lunasData = labels.map((u) => stats[u].lunas);
+      const belumData = labels.map((u) => stats[u].belum);
 
-      const palette = ["#1e3a8a", "#0d9488", "#d97706", "#e11d48", "#4f46e5", "#65a30d"];
+      if (chartUnitJumlahInstance) chartUnitJumlahInstance.destroy();
+      if (chartUnitNominalInstance) chartUnitNominalInstance.destroy();
+      if (chartUnitStatusInstance) chartUnitStatusInstance.destroy();
 
-      if (chartUnitInstance) chartUnitInstance.destroy();
-      if (chartJabatanInstance) chartJabatanInstance.destroy();
+      const colors = ["#1e3a8a", "#0d9488", "#d97706", "#4f46e5", "#65a30d", "#e11d48"];
 
-      const labelSuffix = metric === "jumlah" ? " Orang" : " (Rp)";
-
-      chartUnitInstance = new Chart(document.getElementById("chartUnit"), {
+      chartUnitJumlahInstance = new Chart(document.getElementById("chartUnitJumlah"), {
         type: "bar",
         data: {
-          labels: Object.keys(unitMap),
+          labels,
           datasets: [{
-            label: (metric === "jumlah" ? "Jumlah Pegawai" : metric === "terbayar" ? "Total Kas Terbayar" : "Standar Iuran") + labelSuffix,
-            data: Object.values(unitMap),
-            backgroundColor: palette,
+            label: "Pegawai Aktif",
+            data: jumlahData,
+            backgroundColor: colors,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
+      chartUnitNominalInstance = new Chart(document.getElementById("chartUnitNominal"), {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: "Total Terbayar (Rp)",
+            data: nominalData,
+            backgroundColor: "#0d9488",
             borderRadius: 6
           }]
         },
@@ -423,38 +607,28 @@
           scales: {
             y: {
               beginAtZero: true,
-              ticks: {
-                callback: (val) => metric === "jumlah" ? val : Number(val).toLocaleString("id-ID")
-              }
+              ticks: { callback: (v) => Number(v).toLocaleString("id-ID") }
             }
           }
         }
       });
 
-      chartJabatanInstance = new Chart(document.getElementById("chartJabatan"), {
-        type: "doughnut",
+      chartUnitStatusInstance = new Chart(document.getElementById("chartUnitStatus"), {
+        type: "bar",
         data: {
-          labels: Object.keys(jabatanMap),
-          datasets: [{
-            data: Object.values(jabatanMap),
-            backgroundColor: palette
-          }]
+          labels,
+          datasets: [
+            { label: "Lunas (" + bulanDipilih + ")", data: lunasData, backgroundColor: "#10b981", borderRadius: 4 },
+            { label: "Belum Bayar", data: belumData, backgroundColor: "#f43f5e", borderRadius: 4 }
+          ]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: {
-            legend: { position: "right" },
-            tooltip: {
-              callbacks: {
-                label: (ctx) => {
-                  const val = ctx.parsed || 0;
-                  return metric === "jumlah"
-                    ? `${ctx.label}: ${val} pegawai`
-                    : `${ctx.label}: ${formatRp(val)}`;
-                }
-              }
-            }
+          plugins: { legend: { position: "bottom" } },
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
           }
         }
       });
@@ -487,7 +661,7 @@
         </tr>
       `;
 
-      renderCharts();
+      renderUnitCharts();
       renderMonitoring();
       renderTransaksiFormAndLog();
       renderKelolaPegawai();
@@ -553,20 +727,39 @@
           .join("");
       if (currentVal) sel.value = currentVal;
 
-      document.getElementById("logMasukBody").innerHTML = appData.logMasuk
-        .map(
-          (log) => `
-            <tr class="border-b">
-              <td class="p-2 font-mono text-slate-600 whitespace-nowrap">${log.waktu}</td>
-              <td class="p-2 font-semibold">${log.nama}</td>
-              <td class="p-2">${log.unit}</td>
-              <td class="p-2 text-right font-bold text-emerald-700">${formatRp(log.nominal)}</td>
-              <td class="p-2 text-blue-900">${log.alokasi}</td>
-              <td class="p-2 text-slate-500">${log.keterangan}</td>
-            </tr>
-          `
-        )
-        .join("");
+      const logMasuk = appData.logMasuk || [];
+      document.getElementById("logMasukBody").innerHTML = logMasuk.length
+        ? logMasuk
+            .map(
+              (log) => `
+                <tr class="border-b">
+                  <td class="p-2 font-mono text-slate-600 whitespace-nowrap">${log.waktu}</td>
+                  <td class="p-2 font-semibold">${log.nama}</td>
+                  <td class="p-2">${log.unit}</td>
+                  <td class="p-2 text-right font-bold text-emerald-700">${formatRp(log.nominal)}</td>
+                  <td class="p-2 text-blue-900">${log.alokasi}</td>
+                  <td class="p-2 text-slate-500">${log.keterangan}</td>
+                </tr>
+              `
+            )
+            .join("")
+        : `<tr><td colspan="6" class="p-3 text-center text-slate-400">Belum ada riwayat dana masuk.</td></tr>`;
+
+      const logKeluar = appData.logKeluar || [];
+      document.getElementById("logKeluarBody").innerHTML = logKeluar.length
+        ? logKeluar
+            .map(
+              (klr) => `
+                <tr class="border-b">
+                  <td class="p-2 font-mono text-slate-600 whitespace-nowrap">${klr.tanggal || "-"}</td>
+                  <td class="p-2 font-semibold">${klr.bulan || "-"}</td>
+                  <td class="p-2 text-right font-bold text-rose-700">${formatRp(klr.nominal)}</td>
+                  <td class="p-2 text-slate-600">${klr.keterangan || "-"}</td>
+                </tr>
+              `
+            )
+            .join("")
+        : `<tr><td colspan="4" class="p-3 text-center text-slate-400">Belum ada riwayat dana keluar.</td></tr>`;
     }
 
     function onSelectBayarPegawai() {
@@ -602,7 +795,8 @@
         .join("");
     }
 
-    async function sendPost(payload) {
+    async function executePost(payload, silentSuccess = false) {
+      showToast("Menyimpan perubahan ke Google Sheets...", "info");
       await fetch(GAS_URL, {
         method: "POST",
         mode: "no-cors",
@@ -611,7 +805,17 @@
       });
       await new Promise((r) => setTimeout(r, 1200));
       await fetchData();
-      alert("Data berhasil disimpan ke Google Sheets.");
+      if (!silentSuccess) {
+        showToast("Perubahan berhasil disimpan.", "success");
+      }
+    }
+
+    function sendPost(payload, silentSuccess = false) {
+      if (isUnlocked) {
+        executePost(payload, silentSuccess);
+      } else {
+        openPinModal(() => executePost(payload, silentSuccess));
+      }
     }
 
     function submitBayarKas() {
@@ -619,32 +823,57 @@
       const bulanMulai = document.getElementById("bayarBulan").value;
       const nominalBayar = Number(document.getElementById("bayarNominal").value);
       const keterangan = document.getElementById("bayarKet").value;
-      if (!rowNumber || nominalBayar <= 0) return alert("Pilih pegawai dan isi nominal.");
+      if (!rowNumber || nominalBayar <= 0) {
+        return showToast("Pilih pegawai dan isi nominal pembayaran terlebih dahulu.", "error");
+      }
       sendPost({ action: "BAYAR_KAS", rowNumber, bulanMulai, nominalBayar, keterangan });
     }
 
-    function submitManual() {
-      const action = document.getElementById("manualTipe").value;
-      const bulan = document.getElementById("manualBulan").value;
-      const nominal = Number(document.getElementById("manualNominal").value);
-      const keterangan = document.getElementById("manualKet").value;
-      if (nominal <= 0) return alert("Isi nominal lebih dari 0.");
-      sendPost({ action, bulan, nominal, keterangan });
+    function submitMasukManual() {
+      const bulan = document.getElementById("masukBulan").value;
+      const nominal = Number(document.getElementById("masukNominal").value);
+      const keterangan = document.getElementById("masukKet").value;
+      if (nominal <= 0) {
+        return showToast("Isi nominal uang masuk lebih dari 0.", "error");
+      }
+      document.getElementById("masukNominal").value = "0";
+      document.getElementById("masukKet").value = "";
+      sendPost({ action: "INPUT_MASUK_MANUAL", bulan, nominal, keterangan }, true);
+    }
+
+    function submitPengeluaran() {
+      const bulan = document.getElementById("keluarBulan").value;
+      const nominal = Number(document.getElementById("keluarNominal").value);
+      const keterangan = document.getElementById("keluarKet").value;
+      if (nominal <= 0) {
+        return showToast("Isi nominal pengeluaran lebih dari 0.", "error");
+      }
+      document.getElementById("keluarNominal").value = "0";
+      document.getElementById("keluarKet").value = "";
+      sendPost({ action: "INPUT_PENGELUARAN", bulan, nominal, keterangan }, true);
     }
 
     function submitTambahPegawai() {
       const nama = document.getElementById("pegawaiNama").value.trim();
       const jabatan = document.getElementById("pegawaiJabatan").value;
       const unit = document.getElementById("pegawaiUnit").value;
-      if (!nama) return alert("Isi nama pegawai.");
+      if (!nama) {
+        return showToast("Isi nama pegawai terlebih dahulu.", "error");
+      }
+      sendPost({
+        action: "TAMBAH_PEGAWAI",
+        nama,
+        jabatan,
+        unit
+      });
       document.getElementById("pegawaiNama").value = "";
-      sendPost({ action: "TAMBAH_PEGAWAI", nama, jabatan, unit });
     }
 
     function ubahStatusPegawai(rowNumber, status) {
       sendPost({ action: "UBAH_STATUS", rowNumber, status });
     }
 
+    updateAuthUI();
     initMonthDropdowns();
     fetchData();
   </script>
