@@ -22,21 +22,43 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <span id="lastUpdate" class="text-xs text-blue-200 mr-1"></span>
-          <span id="authBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">
-            Mode Lihat (Update: PIN 1111)
+          <span id="roleBadge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30">
+            Mode Lihat Saja
           </span>
-          <button
-            id="lockBtn"
-            onclick="toggleAuth()"
-            class="bg-white/10 hover:bg-white/20 text-white font-semibold px-3 py-2 rounded-lg text-xs transition"
-          >
-            Buka Kunci PIN
-          </button>
           <button
             onclick="fetchData()"
             class="bg-amber-400 hover:bg-amber-500 text-blue-950 font-semibold px-4 py-2 rounded-lg text-sm transition"
           >
             Refresh Data
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Akses Email (Tanpa Password) -->
+      <div class="bg-white p-4 rounded-xl shadow-sm border flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="text-xs text-slate-600">
+          <span class="font-bold text-blue-950">Hak Akses Edit & Input Data:</span>
+          Hanya email <span class="font-mono font-semibold text-blue-900">ubaidillah.umum@gmail.com</span> yang dapat menginput/mengubah data. Email lain hanya dapat melihat.
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input
+            id="userEmailInput"
+            type="email"
+            placeholder="Masukkan email untuk akses edit..."
+            onkeydown="if(event.key==='Enter') applyEmailAccess()"
+            class="border rounded-lg px-3 py-1.5 text-xs w-60"
+          />
+          <button
+            onclick="applyEmailAccess()"
+            class="bg-blue-950 hover:bg-blue-900 text-white font-semibold px-3 py-1.5 rounded-lg text-xs transition"
+          >
+            Terapkan Email
+          </button>
+          <button
+            onclick="clearEmailAccess()"
+            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-3 py-1.5 rounded-lg text-xs transition"
+          >
+            Reset (Lihat Saja)
           </button>
         </div>
       </div>
@@ -206,7 +228,11 @@
 
       <!-- TAB 2: TRANSAKSI -->
       <div id="tab-transaksi" class="hidden space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div id="readOnlyNoticeTransaksi" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
+          Mode Lihat Saja: Form input dikunci. Masukkan email <span class="font-mono font-bold">ubaidillah.umum@gmail.com</span> pada kolom di atas untuk menginput atau mengubah data.
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <!-- Form Bayar Kas -->
           <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
             <h2 class="font-bold text-base text-blue-950">Input Pembayaran Iuran Kas</h2>
@@ -215,47 +241,24 @@
             </p>
             <div>
               <label class="block text-xs font-semibold mb-1">Nama Pegawai</label>
-              <select id="bayarPegawai" onchange="onSelectBayarPegawai()" class="w-full border rounded-lg p-2 text-sm"></select>
+              <select id="bayarPegawai" onchange="onSelectBayarPegawai()" class="edit-control w-full border rounded-lg p-2 text-sm"></select>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs font-semibold mb-1">Mulai Bulan</label>
-                <select id="bayarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+                <select id="bayarBulan" class="edit-control w-full border rounded-lg p-2 text-sm"></select>
               </div>
               <div>
                 <label class="block text-xs font-semibold mb-1">Nominal Bayar (Rp)</label>
-                <input id="bayarNominal" type="number" value="100000" class="w-full border rounded-lg p-2 text-sm" />
+                <input id="bayarNominal" type="number" value="100000" class="edit-control w-full border rounded-lg p-2 text-sm" />
               </div>
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Keterangan</label>
-              <input id="bayarKet" type="text" placeholder="Contoh: Transfer / Tunai" class="w-full border rounded-lg p-2 text-sm" />
+              <input id="bayarKet" type="text" placeholder="Contoh: Transfer / Tunai" class="edit-control w-full border rounded-lg p-2 text-sm" />
             </div>
-            <button onclick="submitBayarKas()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
+            <button onclick="submitBayarKas()" class="edit-control w-full bg-blue-950 hover:bg-blue-900 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg text-sm">
               Simpan Pembayaran
-            </button>
-          </div>
-
-          <!-- Form Input Uang Masuk Manual -->
-          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
-            <h2 class="font-bold text-base text-emerald-800">Input Uang Masuk Manual</h2>
-            <p class="text-xs text-slate-500">
-              Catat dana masuk non-iuran per bulan ke dalam kas paguyuban.
-            </p>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Bulan</label>
-              <select id="masukBulan" class="w-full border rounded-lg p-2 text-sm"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Nominal Masuk (Rp)</label>
-              <input id="masukNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold mb-1">Keterangan</label>
-              <input id="masukKet" type="text" placeholder="Contoh: Donasi / Sisa kegiatan" class="w-full border rounded-lg p-2 text-sm" />
-            </div>
-            <button onclick="submitMasukManual()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg text-sm">
-              Simpan Uang Masuk
             </button>
           </div>
 
@@ -267,17 +270,17 @@
             </p>
             <div>
               <label class="block text-xs font-semibold mb-1">Bulan</label>
-              <select id="keluarBulan" class="w-full border rounded-lg p-2 text-sm"></select>
+              <select id="keluarBulan" class="edit-control w-full border rounded-lg p-2 text-sm"></select>
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Nominal Pengeluaran (Rp)</label>
-              <input id="keluarNominal" type="number" value="0" class="w-full border rounded-lg p-2 text-sm" />
+              <input id="keluarNominal" type="number" value="0" class="edit-control w-full border rounded-lg p-2 text-sm" />
             </div>
             <div>
               <label class="block text-xs font-semibold mb-1">Keterangan</label>
-              <input id="keluarKet" type="text" placeholder="Contoh: Konsumsi rapat / Santunan" class="w-full border rounded-lg p-2 text-sm" />
+              <input id="keluarKet" type="text" placeholder="Contoh: Konsumsi rapat / Santunan" class="edit-control w-full border rounded-lg p-2 text-sm" />
             </div>
-            <button onclick="submitPengeluaran()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 rounded-lg text-sm">
+            <button onclick="submitPengeluaran()" class="edit-control w-full bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg text-sm">
               Simpan Pengeluaran Kas
             </button>
           </div>
@@ -319,101 +322,73 @@
       </div>
 
       <!-- TAB 3: PEGAWAI & MUTASI -->
-      <div id="tab-pegawai" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div class="bg-white p-6 rounded-xl shadow-sm space-y-4 h-fit">
-          <h2 class="font-bold text-base">Tambah Pegawai Baru</h2>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Nama Lengkap</label>
-            <input id="pegawaiNama" type="text" class="w-full border rounded-lg p-2 text-sm" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Jabatan & Standar Iuran</label>
-            <select id="pegawaiJabatan" class="w-full border rounded-lg p-2 text-sm">
-              <option value="Pelaksana">Pelaksana (Rp 100.000/bln)</option>
-              <option value="Sekretaris">Sekretaris (Rp 100.000/bln)</option>
-              <option value="Kepala Subbag">Kepala Subbag (Rp 300.000/bln)</option>
-              <option value="Kepala Bagian">Kepala Bagian (Rp 1.000.000/bln)</option>
-            </select>
-          </div>
-          <div>
-            <label class="block text-xs font-semibold mb-1">Unit / Divisi</label>
-            <select id="pegawaiUnit" class="w-full border rounded-lg p-2 text-sm">
-              <option value="Bagian Umum">Bagian Umum</option>
-              <option value="Subbag TU">Subbag TU</option>
-              <option value="Subbag Urdal">Subbag Urdal</option>
-              <option value="Subbag Protojadin">Subbag Protojadin</option>
-              <option value="Subbag Sarpras">Subbag Sarpras</option>
-            </select>
-          </div>
-          <button onclick="submitTambahPegawai()" class="w-full bg-blue-950 hover:bg-blue-900 text-white font-semibold py-2.5 rounded-lg text-sm">
-            Tambah Pegawai
-          </button>
+      <div id="tab-pegawai" class="hidden space-y-6">
+        <div id="readOnlyNoticePegawai" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
+          Mode Lihat Saja: Tambah pegawai dan ubah status mutasi dikunci. Masukkan email <span class="font-mono font-bold">ubaidillah.umum@gmail.com</span> untuk mengubah data.
         </div>
 
-        <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
-          <h2 class="font-bold text-base mb-3">Daftar Pegawai & Status Aktif / Mutasi Keluar</h2>
-          <table class="w-full text-xs text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-100 border-b">
-                <th class="p-2">Nama</th>
-                <th class="p-2">Jabatan</th>
-                <th class="p-2">Unit</th>
-                <th class="p-2 text-right">Iuran</th>
-                <th class="p-2 text-center">Status</th>
-                <th class="p-2 text-center">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="pegawaiKelolaBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4 h-fit">
+            <h2 class="font-bold text-base">Tambah Pegawai Baru</h2>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nama Lengkap</label>
+              <input id="pegawaiNama" type="text" class="edit-control w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Jabatan & Standar Iuran</label>
+              <select id="pegawaiJabatan" class="edit-control w-full border rounded-lg p-2 text-sm">
+                <option value="Pelaksana">Pelaksana (Rp 100.000/bln)</option>
+                <option value="Sekretaris">Sekretaris (Rp 100.000/bln)</option>
+                <option value="Kepala Subbag">Kepala Subbag (Rp 300.000/bln)</option>
+                <option value="Kepala Bagian">Kepala Bagian (Rp 1.000.000/bln)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Unit / Divisi</label>
+              <select id="pegawaiUnit" class="edit-control w-full border rounded-lg p-2 text-sm">
+                <option value="Bagian Umum">Bagian Umum</option>
+                <option value="Subbag TU">Subbag TU</option>
+                <option value="Subbag Urdal">Subbag Urdal</option>
+                <option value="Subbag Protojadin">Subbag Protojadin</option>
+                <option value="Subbag Sarpras">Subbag Sarpras</option>
+              </select>
+            </div>
+            <button onclick="submitTambahPegawai()" class="edit-control w-full bg-blue-950 hover:bg-blue-900 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg text-sm">
+              Tambah Pegawai
+            </button>
+          </div>
 
-  <!-- Modal Password Update Data -->
-  <div id="pinModal" class="hidden fixed inset-0 bg-slate-950/60 flex items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 space-y-4">
-      <div>
-        <h3 class="font-bold text-base text-blue-950">Password Update Data</h3>
-        <p class="text-xs text-slate-500 mt-1">
-          Membuka dashboard tidak memerlukan password. Masukkan password untuk menyimpan atau mengubah data.
-        </p>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold mb-1">Password</label>
-        <input
-          id="pinInput"
-          type="password"
-          placeholder="Masukkan password..."
-          onkeydown="if(event.key==='Enter') confirmPin()"
-          class="w-full border rounded-lg p-2.5 text-sm"
-        />
-        <p id="pinError" class="hidden text-xs text-rose-600 font-medium mt-1">
-          Password salah. Silakan coba lagi.
-        </p>
-      </div>
-      <div class="flex justify-end gap-2">
-        <button onclick="closePinModal()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">
-          Batal
-        </button>
-        <button onclick="confirmPin()" class="px-4 py-2 rounded-lg text-xs font-semibold bg-blue-950 text-white hover:bg-blue-900">
-          Lanjutkan
-        </button>
+          <div class="bg-white p-6 rounded-xl shadow-sm lg:col-span-2 overflow-x-auto">
+            <h2 class="font-bold text-base mb-3">Daftar Pegawai & Status Aktif / Mutasi Keluar</h2>
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 border-b">
+                  <th class="p-2">Nama</th>
+                  <th class="p-2">Jabatan</th>
+                  <th class="p-2">Unit</th>
+                  <th class="p-2 text-right">Iuran</th>
+                  <th class="p-2 text-center">Status</th>
+                  <th class="p-2 text-center">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pegawaiKelolaBody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
     const GAS_URL = "https://script.google.com/macros/s/AKfycbzgNibp_NyY_uC45M7qFV0WTAGWtCT3l2SzB4IrXhLlVPM31LtzOLSX0Brcp0eNGFze/exec";
-    const UPDATE_PIN = "1111";
+    const ALLOWED_EMAILS = ["ubaidillah.umum@gmail.com", "ubaidillahumum@gmail.com"];
     const BULAN_LIST = [
       "Januari", "Februari", "Maret", "April", "Mei", "Juni",
       "Juli", "Agustus", "September", "Oktober", "November", "Desember"
     ];
 
     let appData = null;
-    let isUnlocked = false;
-    let pendingAction = null;
+    let activeEmail = "";
     let toastTimer = null;
 
     let chartUnitJumlahInstance = null;
@@ -426,6 +401,10 @@
         currency: "IDR",
         maximumFractionDigits: 0
       }).format(Number(num) || 0);
+
+    function canEditData() {
+      return ALLOWED_EMAILS.includes((activeEmail || "").trim().toLowerCase());
+    }
 
     function showToast(message, type = "info") {
       const el = document.getElementById("toastMsg");
@@ -441,58 +420,57 @@
       toastTimer = setTimeout(() => el.classList.add("hidden"), 4000);
     }
 
-    function updateAuthUI() {
-      const badge = document.getElementById("authBadge");
-      const btn = document.getElementById("lockBtn");
-      if (isUnlocked) {
-        badge.textContent = "Mode Update Terbuka";
+    function applyAccessState() {
+      const editable = canEditData();
+      const badge = document.getElementById("roleBadge");
+      if (editable) {
+        badge.textContent = `Akses Edit: ${activeEmail}`;
         badge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30";
-        btn.textContent = "Kunci PIN";
       } else {
-        badge.textContent = "Mode Lihat (Update: PIN 1111)";
+        badge.textContent = "Mode Lihat Saja";
         badge.className = "px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-400/20 text-amber-200 border border-amber-300/30";
-        btn.textContent = "Buka Kunci PIN";
+      }
+
+      document.getElementById("readOnlyNoticeTransaksi").classList.toggle("hidden", editable);
+      document.getElementById("readOnlyNoticePegawai").classList.toggle("hidden", editable);
+
+      document.querySelectorAll(".edit-control").forEach((el) => {
+        el.disabled = !editable;
+        if (!editable) {
+          el.classList.add("opacity-60", "cursor-not-allowed");
+        } else {
+          el.classList.remove("opacity-60", "cursor-not-allowed");
+        }
+      });
+
+      if (appData) {
+        renderKelolaPegawai();
       }
     }
 
-    function openPinModal(callback = null) {
-      pendingAction = callback;
-      document.getElementById("pinInput").value = "";
-      document.getElementById("pinError").classList.add("hidden");
-      document.getElementById("pinModal").classList.remove("hidden");
-      setTimeout(() => document.getElementById("pinInput").focus(), 50);
-    }
-
-    function closePinModal() {
-      pendingAction = null;
-      document.getElementById("pinModal").classList.add("hidden");
-    }
-
-    function confirmPin() {
-      const val = document.getElementById("pinInput").value.trim();
-      if (val === UPDATE_PIN) {
-        isUnlocked = true;
-        updateAuthUI();
-        const act = pendingAction;
-        closePinModal();
-        if (typeof act === "function") act();
+    function applyEmailAccess() {
+      const input = document.getElementById("userEmailInput");
+      const val = input.value.trim().toLowerCase();
+      activeEmail = val;
+      applyAccessState();
+      if (canEditData()) {
+        showToast("Email terverifikasi. Anda dapat menginput dan mengubah data.", "success");
+      } else if (val) {
+        showToast("Email ini hanya memiliki akses lihat saja (read-only).", "info");
       } else {
-        document.getElementById("pinError").classList.remove("hidden");
+        showToast("Mode lihat saja aktif.", "info");
       }
     }
 
-    function toggleAuth() {
-      if (isUnlocked) {
-        isUnlocked = false;
-        updateAuthUI();
-        showToast("Mode update dikunci kembali.", "info");
-      } else {
-        openPinModal(() => showToast("Password benar. Mode update data aktif.", "success"));
-      }
+    function clearEmailAccess() {
+      activeEmail = "";
+      document.getElementById("userEmailInput").value = "";
+      applyAccessState();
+      showToast("Kembali ke mode lihat saja.", "info");
     }
 
     function initMonthDropdowns() {
-      ["bayarBulan", "masukBulan", "keluarBulan", "chartBulanSelect"].forEach((id) => {
+      ["bayarBulan", "keluarBulan", "chartBulanSelect"].forEach((id) => {
         const el = document.getElementById(id);
         el.innerHTML = BULAN_LIST.map((b) => `<option value="${b}">${b}</option>`).join("");
       });
@@ -525,6 +503,7 @@
         document.getElementById("tab-monitoring").classList.remove("hidden");
         document.getElementById("lastUpdate").textContent = "Update: " + new Date().toLocaleTimeString("id-ID");
         renderAll();
+        applyAccessState();
       } catch (err) {
         banner.innerHTML = `<span class="text-rose-700 font-semibold">Gagal memuat data:</span> Pastikan Web App Google Apps Script di-deploy dengan akses <b>Anyone</b>.`;
       }
@@ -771,12 +750,16 @@
     }
 
     function renderKelolaPegawai() {
+      const editable = canEditData();
       document.getElementById("pegawaiKelolaBody").innerHTML = appData.pegawai
         .map((p) => {
           const nextStatus = p.status === "Aktif" ? "Tidak Aktif" : "Aktif";
           const btnLabel = p.status === "Aktif" ? "Mutasi Keluar" : "Aktifkan";
           const badgeCls =
             p.status === "Aktif" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+          const actionBtn = editable
+            ? `<button onclick="ubahStatusPegawai(${p.rowNumber}, '${nextStatus}')" class="underline text-blue-700 hover:text-blue-950 font-medium">${btnLabel}</button>`
+            : `<span class="text-slate-400 text-[11px]">Lihat Saja</span>`;
           return `
             <tr class="border-b">
               <td class="p-2 font-semibold">${p.nama}</td>
@@ -784,38 +767,27 @@
               <td class="p-2">${p.unit}</td>
               <td class="p-2 text-right">${formatRp(p.standarIuran)}</td>
               <td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full font-semibold ${badgeCls}">${p.status}</span></td>
-              <td class="p-2 text-center">
-                <button onclick="ubahStatusPegawai(${p.rowNumber}, '${nextStatus}')" class="underline text-blue-700 hover:text-blue-950 font-medium">
-                  ${btnLabel}
-                </button>
-              </td>
+              <td class="p-2 text-center">${actionBtn}</td>
             </tr>
           `;
         })
         .join("");
     }
 
-    async function executePost(payload, silentSuccess = false) {
+    async function sendPost(payload) {
+      if (!canEditData()) {
+        return showToast("Akses ditolak: hanya email ubaidillah.umum@gmail.com yang dapat menginput atau mengubah data.", "error");
+      }
       showToast("Menyimpan perubahan ke Google Sheets...", "info");
       await fetch(GAS_URL, {
         method: "POST",
         mode: "no-cors",
         headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({ ...payload, actorEmail: activeEmail })
       });
       await new Promise((r) => setTimeout(r, 1200));
       await fetchData();
-      if (!silentSuccess) {
-        showToast("Perubahan berhasil disimpan.", "success");
-      }
-    }
-
-    function sendPost(payload, silentSuccess = false) {
-      if (isUnlocked) {
-        executePost(payload, silentSuccess);
-      } else {
-        openPinModal(() => executePost(payload, silentSuccess));
-      }
+      showToast("Perubahan berhasil disimpan.", "success");
     }
 
     function submitBayarKas() {
@@ -829,18 +801,6 @@
       sendPost({ action: "BAYAR_KAS", rowNumber, bulanMulai, nominalBayar, keterangan });
     }
 
-    function submitMasukManual() {
-      const bulan = document.getElementById("masukBulan").value;
-      const nominal = Number(document.getElementById("masukNominal").value);
-      const keterangan = document.getElementById("masukKet").value;
-      if (nominal <= 0) {
-        return showToast("Isi nominal uang masuk lebih dari 0.", "error");
-      }
-      document.getElementById("masukNominal").value = "0";
-      document.getElementById("masukKet").value = "";
-      sendPost({ action: "INPUT_MASUK_MANUAL", bulan, nominal, keterangan }, true);
-    }
-
     function submitPengeluaran() {
       const bulan = document.getElementById("keluarBulan").value;
       const nominal = Number(document.getElementById("keluarNominal").value);
@@ -850,7 +810,7 @@
       }
       document.getElementById("keluarNominal").value = "0";
       document.getElementById("keluarKet").value = "";
-      sendPost({ action: "INPUT_PENGELUARAN", bulan, nominal, keterangan }, true);
+      sendPost({ action: "INPUT_PENGELUARAN", bulan, nominal, keterangan });
     }
 
     function submitTambahPegawai() {
@@ -860,21 +820,16 @@
       if (!nama) {
         return showToast("Isi nama pegawai terlebih dahulu.", "error");
       }
-      sendPost({
-        action: "TAMBAH_PEGAWAI",
-        nama,
-        jabatan,
-        unit
-      });
       document.getElementById("pegawaiNama").value = "";
+      sendPost({ action: "TAMBAH_PEGAWAI", nama, jabatan, unit });
     }
 
     function ubahStatusPegawai(rowNumber, status) {
       sendPost({ action: "UBAH_STATUS", rowNumber, status });
     }
 
-    updateAuthUI();
     initMonthDropdowns();
+    applyAccessState();
     fetchData();
   </script>
 </body>
