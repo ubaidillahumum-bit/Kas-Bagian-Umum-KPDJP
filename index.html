@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kas Paguyuban Bagian Umum - KPDJP Lantai 6 Cakti</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased">
   <div id="app" class="min-h-screen p-4 md:p-8">
@@ -66,6 +67,39 @@
 
       <!-- TAB 1: MONITORING -->
       <div id="tab-monitoring" class="hidden space-y-6">
+        <!-- Diagram Per Unit & Per Jabatan -->
+        <div class="bg-white p-5 rounded-xl shadow-sm space-y-4">
+          <div class="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 class="font-bold text-base text-slate-800">Diagram Per Unit & Per Jabatan</h2>
+              <p class="text-xs text-slate-500">Visualisasi distribusi pegawai aktif dan akumulasi pembayaran kas</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="chartMetric" class="text-xs font-semibold text-slate-600">Tampilkan:</label>
+              <select id="chartMetric" onchange="renderCharts()" class="border rounded-lg px-3 py-1.5 text-xs bg-white font-medium">
+                <option value="jumlah">Jumlah Pegawai (Aktif)</option>
+                <option value="terbayar">Total Kas Terbayar (Rp)</option>
+                <option value="standar">Standar Iuran / Bulan (Rp)</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="border rounded-xl p-4 bg-slate-50/50">
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Diagram Per Unit / Satker</h3>
+              <div class="h-64">
+                <canvas id="chartUnit"></canvas>
+              </div>
+            </div>
+            <div class="border rounded-xl p-4 bg-slate-50/50">
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Diagram Per Jabatan</h3>
+              <div class="h-64">
+                <canvas id="chartJabatan"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rekap Bulanan -->
         <div class="bg-white p-5 rounded-xl shadow-sm overflow-x-auto">
           <h2 class="font-bold text-base mb-3 text-slate-800">
             Rekap Uang Masuk, Pengeluaran & Saldo Per Bulan
@@ -92,6 +126,7 @@
           </table>
         </div>
 
+        <!-- Tabel Monitoring Pegawai -->
         <div class="bg-white p-5 rounded-xl shadow-sm">
           <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
             <div>
@@ -287,6 +322,8 @@
     ];
 
     let appData = null;
+    let chartUnitInstance = null;
+    let chartJabatanInstance = null;
 
     const formatRp = (num) =>
       new Intl.NumberFormat("id-ID", {
@@ -312,6 +349,9 @@
           btn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white text-slate-600 hover:bg-slate-200";
         }
       });
+      if (tabName === "monitoring" && appData) {
+        renderCharts();
+      }
     }
 
     async function fetchData() {
@@ -331,6 +371,95 @@
       }
     }
 
+    function getTotalTerbayarPegawai(p) {
+      return BULAN_LIST.reduce((sum, b) => {
+        const cell = p.pembayaran && p.pembayaran[b];
+        return sum + (cell ? Number(cell.nominal) || 0 : 0);
+      }, 0);
+    }
+
+    function renderCharts() {
+      if (!appData || !appData.pegawai) return;
+      const metric = document.getElementById("chartMetric").value;
+      const aktifPegawai = appData.pegawai.filter((p) => p.status === "Aktif");
+
+      const groupBy = (keyFn) => {
+        const map = {};
+        aktifPegawai.forEach((p) => {
+          const k = keyFn(p) || "Lainnya";
+          if (!map[k]) map[k] = 0;
+          if (metric === "jumlah") map[k] += 1;
+          else if (metric === "terbayar") map[k] += getTotalTerbayarPegawai(p);
+          else if (metric === "standar") map[k] += Number(p.standarIuran) || 0;
+        });
+        return map;
+      };
+
+      const unitMap = groupBy((p) => (p.unit || "").trim());
+      const jabatanMap = groupBy((p) => (p.jabatan || "").trim());
+
+      const palette = ["#1e3a8a", "#0d9488", "#d97706", "#e11d48", "#4f46e5", "#65a30d"];
+
+      if (chartUnitInstance) chartUnitInstance.destroy();
+      if (chartJabatanInstance) chartJabatanInstance.destroy();
+
+      const labelSuffix = metric === "jumlah" ? " Orang" : " (Rp)";
+
+      chartUnitInstance = new Chart(document.getElementById("chartUnit"), {
+        type: "bar",
+        data: {
+          labels: Object.keys(unitMap),
+          datasets: [{
+            label: (metric === "jumlah" ? "Jumlah Pegawai" : metric === "terbayar" ? "Total Kas Terbayar" : "Standar Iuran") + labelSuffix,
+            data: Object.values(unitMap),
+            backgroundColor: palette,
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: {
+              beginAtZero: true,
+              ticks: {
+                callback: (val) => metric === "jumlah" ? val : Number(val).toLocaleString("id-ID")
+              }
+            }
+          }
+        }
+      });
+
+      chartJabatanInstance = new Chart(document.getElementById("chartJabatan"), {
+        type: "doughnut",
+        data: {
+          labels: Object.keys(jabatanMap),
+          datasets: [{
+            data: Object.values(jabatanMap),
+            backgroundColor: palette
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "right" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const val = ctx.parsed || 0;
+                  return metric === "jumlah"
+                    ? `${ctx.label}: ${val} pegawai`
+                    : `${ctx.label}: ${formatRp(val)}`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
     function renderAll() {
       if (!appData) return;
 
@@ -342,7 +471,6 @@
       document.getElementById("totalKeluarCard").textContent = formatRp(totalKeluar);
       document.getElementById("saldoAkhirCard").textContent = formatRp(saldoAkhir);
 
-      // Rekap Bulanan
       const r = appData.rekapBulanan;
       document.getElementById("rekapBody").innerHTML = `
         <tr class="border-b text-emerald-700">
@@ -359,6 +487,7 @@
         </tr>
       `;
 
+      renderCharts();
       renderMonitoring();
       renderTransaksiFormAndLog();
       renderKelolaPegawai();
@@ -419,7 +548,7 @@
         aktif
           .map(
             (p) =>
-              `<option value="${p.rowNumber}" data-standar="${p.standarIuran}">${p.nama} (${p.jabatan} - ${formatRp(p.standarIuran)})</option>`
+              `<option value="${p.rowNumber}" data-standar="${p.standarIuran}">${p.nama}</option>`
           )
           .join("");
       if (currentVal) sel.value = currentVal;
