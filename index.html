@@ -102,36 +102,60 @@
 
       <!-- TAB 1: MONITORING -->
       <div id="tab-monitoring" class="hidden space-y-6">
-        <!-- Diagram Per Unit / Divisi -->
+        <!-- Diagram Per Unit / Divisi dengan Filter & Variasi Bentuk Diagram -->
         <div class="bg-white p-5 rounded-xl shadow-sm space-y-4">
-          <div class="flex flex-wrap justify-between items-center gap-3">
+          <div class="flex flex-wrap justify-between items-start gap-3">
             <div>
               <h2 class="font-bold text-base text-slate-800">Diagram Per Unit / Divisi (Urdal, Protojadin, Sarpras, TU, Bagian Umum)</h2>
-              <p class="text-xs text-slate-500">Perbandingan jumlah pegawai aktif, total kas terbayar, dan kepatuhan bayar per unit</p>
+              <p class="text-xs text-slate-500">Perbandingan jumlah pegawai, porsi kas terbayar, dan status bayar per unit</p>
             </div>
-            <div class="flex items-center gap-2">
-              <label for="chartBulanSelect" class="text-xs font-semibold text-slate-600">Bulan Status:</label>
-              <select id="chartBulanSelect" onchange="renderUnitCharts()" class="border rounded-lg px-3 py-1.5 text-xs bg-white font-medium"></select>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1.5">
+                <label for="chartUnitFilter" class="text-xs font-semibold text-slate-600">Unit:</label>
+                <select id="chartUnitFilter" onchange="renderUnitCharts()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+                  <option value="ALL">Semua Unit</option>
+                  <option value="Bagian Umum">Bagian Umum</option>
+                  <option value="Subbag TU">Subbag TU</option>
+                  <option value="Subbag Urdal">Subbag Urdal</option>
+                  <option value="Subbag Protojadin">Subbag Protojadin</option>
+                  <option value="Subbag Sarpras">Subbag Sarpras</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label for="chartStatusFilter" class="text-xs font-semibold text-slate-600">Status:</label>
+                <select id="chartStatusFilter" onchange="renderUnitCharts()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium">
+                  <option value="Aktif">Aktif</option>
+                  <option value="Tidak Aktif">Tidak Aktif</option>
+                  <option value="ALL">Semua</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label for="chartBulanSelect" class="text-xs font-semibold text-slate-600">Bulan Status:</label>
+                <select id="chartBulanSelect" onchange="renderUnitCharts()" class="border rounded-lg px-2.5 py-1.5 text-xs bg-white font-medium"></select>
+              </div>
             </div>
           </div>
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Diagram Batang -->
             <div class="border rounded-xl p-4 bg-slate-50/60">
-              <h3 class="text-sm font-bold text-blue-950 mb-3">Jumlah Pegawai Aktif per Unit</h3>
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Jumlah Pegawai per Unit (Batang)</h3>
               <div class="h-64">
                 <canvas id="chartUnitJumlah"></canvas>
               </div>
             </div>
 
+            <!-- Diagram Bulat Doughnut -->
             <div class="border rounded-xl p-4 bg-slate-50/60">
-              <h3 class="text-sm font-bold text-blue-950 mb-3">Total Kas Terbayar per Unit (Rp)</h3>
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Porsi Kas Terbayar per Unit (Bulat)</h3>
               <div class="h-64">
                 <canvas id="chartUnitNominal"></canvas>
               </div>
             </div>
 
+            <!-- Diagram Bulat Pie -->
             <div class="border rounded-xl p-4 bg-slate-50/60">
-              <h3 class="text-sm font-bold text-blue-950 mb-3">Lunas vs Belum Bayar per Unit</h3>
+              <h3 class="text-sm font-bold text-blue-950 mb-3">Lunas vs Belum Bayar (Lingkaran)</h3>
               <div class="h-64">
                 <canvas id="chartUnitStatus"></canvas>
               </div>
@@ -172,7 +196,7 @@
             <div>
               <h2 class="font-bold text-base">Monitoring Pembayaran Iuran Pegawai</h2>
               <p class="text-xs text-rose-600 font-medium mt-0.5">
-                Sel merah menandakan tanggal 1–10 bulan berjalan dan iuran belum lunas.
+                Kotak merah muncul pada bulan berjalan saat memasuki tanggal 1–10 dan belum ada nominal.
               </p>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -228,11 +252,11 @@
 
       <!-- TAB 2: TRANSAKSI -->
       <div id="tab-transaksi" class="hidden space-y-6">
-        <div id="readOnlyNoticeTransaksi" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
-          Mode Lihat Saja: Form input dikunci. Masukkan email <span class="font-mono font-bold">ubaidillah.umum@gmail.com</span> pada kolom di atas untuk menginput atau mengubah data.
+        <div id="readOnlyNoticeTransaksi" class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
+          Form input kas masuk & kas keluar tetap tampil untuk dilihat. Masukkan email <span class="font-mono font-bold">ubaidillah.umum@gmail.com</span> pada kolom di atas untuk mengaktifkan tombol simpan/ubah data.
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <!-- Form Bayar Kas -->
           <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
             <h2 class="font-bold text-base text-blue-950">Input Pembayaran Iuran Kas</h2>
@@ -262,9 +286,32 @@
             </button>
           </div>
 
-          <!-- Form Input Pengeluaran Kas -->
+          <!-- Form Input Kas Masuk Manual -->
           <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
-            <h2 class="font-bold text-base text-rose-800">Input Pengeluaran Kas</h2>
+            <h2 class="font-bold text-base text-emerald-800">Input Kas Masuk Manual</h2>
+            <p class="text-xs text-slate-500">
+              Catat dana masuk non-iuran per bulan ke dalam kas paguyuban.
+            </p>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Bulan</label>
+              <select id="masukBulan" class="edit-control w-full border rounded-lg p-2 text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Nominal Masuk (Rp)</label>
+              <input id="masukNominal" type="number" value="0" class="edit-control w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1">Keterangan</label>
+              <input id="masukKet" type="text" placeholder="Contoh: Donasi / Sisa kegiatan" class="edit-control w-full border rounded-lg p-2 text-sm" />
+            </div>
+            <button onclick="submitMasukManual()" class="edit-control w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg text-sm">
+              Simpan Kas Masuk
+            </button>
+          </div>
+
+          <!-- Form Input Kas Keluar Manual -->
+          <div class="bg-white p-6 rounded-xl shadow-sm space-y-4">
+            <h2 class="font-bold text-base text-rose-800">Input Kas Keluar</h2>
             <p class="text-xs text-slate-500">
               Catat pengeluaran dana kas per bulan untuk mengupdate saldo kas.
             </p>
@@ -281,7 +328,7 @@
               <input id="keluarKet" type="text" placeholder="Contoh: Konsumsi rapat / Santunan" class="edit-control w-full border rounded-lg p-2 text-sm" />
             </div>
             <button onclick="submitPengeluaran()" class="edit-control w-full bg-rose-600 hover:bg-rose-700 disabled:bg-slate-300 text-white font-semibold py-2.5 rounded-lg text-sm">
-              Simpan Pengeluaran Kas
+              Simpan Kas Keluar
             </button>
           </div>
         </div>
@@ -323,7 +370,7 @@
 
       <!-- TAB 3: PEGAWAI & MUTASI -->
       <div id="tab-pegawai" class="hidden space-y-6">
-        <div id="readOnlyNoticePegawai" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
+        <div id="readOnlyNoticePegawai" class="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-xs font-medium">
           Mode Lihat Saja: Tambah pegawai dan ubah status mutasi dikunci. Masukkan email <span class="font-mono font-bold">ubaidillah.umum@gmail.com</span> untuk mengubah data.
         </div>
 
@@ -470,7 +517,7 @@
     }
 
     function initMonthDropdowns() {
-      ["bayarBulan", "keluarBulan", "chartBulanSelect"].forEach((id) => {
+      ["bayarBulan", "masukBulan", "keluarBulan", "chartBulanSelect"].forEach((id) => {
         const el = document.getElementById(id);
         el.innerHTML = BULAN_LIST.map((b) => `<option value="${b}">${b}</option>`).join("");
       });
@@ -518,30 +565,39 @@
 
     function renderUnitCharts() {
       if (!appData || !appData.pegawai) return;
+      const unitFilter = document.getElementById("chartUnitFilter").value || "ALL";
+      const statusFilter = document.getElementById("chartStatusFilter").value || "Aktif";
       const bulanDipilih = document.getElementById("chartBulanSelect").value || "Januari";
-      const aktifPegawai = appData.pegawai.filter((p) => p.status === "Aktif");
+
+      const filtered = appData.pegawai.filter((p) => {
+        const mUnit = unitFilter === "ALL" || (p.unit || "").trim() === unitFilter;
+        const mStatus = statusFilter === "ALL" || p.status === statusFilter;
+        return mUnit && mStatus;
+      });
 
       const stats = {};
-      aktifPegawai.forEach((p) => {
+      let totalLunas = 0;
+      let totalBelum = 0;
+
+      filtered.forEach((p) => {
         const unit = (p.unit || "Lainnya").trim();
         if (!stats[unit]) {
-          stats[unit] = { jumlah: 0, terbayar: 0, lunas: 0, belum: 0 };
+          stats[unit] = { jumlah: 0, terbayar: 0 };
         }
         stats[unit].jumlah += 1;
         stats[unit].terbayar += getTotalTerbayarPegawai(p);
+
         const cell = p.pembayaran && p.pembayaran[bulanDipilih];
         if (cell && cell.lunas) {
-          stats[unit].lunas += 1;
+          totalLunas += 1;
         } else {
-          stats[unit].belum += 1;
+          totalBelum += 1;
         }
       });
 
       const labels = Object.keys(stats);
       const jumlahData = labels.map((u) => stats[u].jumlah);
       const nominalData = labels.map((u) => stats[u].terbayar);
-      const lunasData = labels.map((u) => stats[u].lunas);
-      const belumData = labels.map((u) => stats[u].belum);
 
       if (chartUnitJumlahInstance) chartUnitJumlahInstance.destroy();
       if (chartUnitNominalInstance) chartUnitNominalInstance.destroy();
@@ -549,12 +605,13 @@
 
       const colors = ["#1e3a8a", "#0d9488", "#d97706", "#4f46e5", "#65a30d", "#e11d48"];
 
+      // 1. Diagram Batang: Jumlah Pegawai per Unit
       chartUnitJumlahInstance = new Chart(document.getElementById("chartUnitJumlah"), {
         type: "bar",
         data: {
           labels,
           datasets: [{
-            label: "Pegawai Aktif",
+            label: "Jumlah Pegawai",
             data: jumlahData,
             backgroundColor: colors,
             borderRadius: 6
@@ -568,46 +625,51 @@
         }
       });
 
+      // 2. Diagram Bulat (Doughnut): Porsi Kas Terbayar per Unit
       chartUnitNominalInstance = new Chart(document.getElementById("chartUnitNominal"), {
-        type: "bar",
+        type: "doughnut",
         data: {
           labels,
           datasets: [{
             label: "Total Terbayar (Rp)",
             data: nominalData,
-            backgroundColor: "#0d9488",
-            borderRadius: 6
+            backgroundColor: colors
           }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: {
-              beginAtZero: true,
-              ticks: { callback: (v) => Number(v).toLocaleString("id-ID") }
+          plugins: {
+            legend: { position: "right" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${formatRp(ctx.parsed || 0)}`
+              }
             }
           }
         }
       });
 
+      // 3. Diagram Bulat (Pie): Lunas vs Belum Bayar pada Bulan Terpilih
       chartUnitStatusInstance = new Chart(document.getElementById("chartUnitStatus"), {
-        type: "bar",
+        type: "pie",
         data: {
-          labels,
-          datasets: [
-            { label: "Lunas (" + bulanDipilih + ")", data: lunasData, backgroundColor: "#10b981", borderRadius: 4 },
-            { label: "Belum Bayar", data: belumData, backgroundColor: "#f43f5e", borderRadius: 4 }
-          ]
+          labels: [`Lunas (${bulanDipilih})`, `Belum Bayar (${bulanDipilih})`],
+          datasets: [{
+            data: [totalLunas, totalBelum],
+            backgroundColor: ["#10b981", "#f43f5e"]
+          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          plugins: { legend: { position: "bottom" } },
-          scales: {
-            x: { stacked: true },
-            y: { stacked: true, beginAtZero: true, ticks: { stepSize: 1 } }
+          plugins: {
+            legend: { position: "bottom" },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}: ${ctx.parsed || 0} pegawai`
+              }
+            }
           }
         }
       });
@@ -651,6 +713,10 @@
       const statusFilter = document.getElementById("filterStatus").value;
       const search = document.getElementById("searchNama").value.toLowerCase();
 
+      const today = new Date();
+      const isTgl1Sampai10 = today.getDate() >= 1 && today.getDate() <= 10;
+      const bulanBerjalanIdx = today.getMonth();
+
       const list = appData.pegawai.filter((p) => {
         const mUnit = unitFilter === "ALL" || p.unit.trim() === unitFilter;
         const mStatus = statusFilter === "ALL" || p.status === statusFilter;
@@ -660,20 +726,24 @@
 
       document.getElementById("pegawaiMonitoringBody").innerHTML = list
         .map((p) => {
-          const cells = BULAN_LIST.map((b) => {
-            const cell = p.pembayaran[b] || { nominal: 0, lunas: false, tandaMerah: false };
+          const cells = BULAN_LIST.map((b, bIdx) => {
+            const cell = p.pembayaran[b] || { nominal: 0, lunas: false };
+            const nominal = Number(cell.nominal) || 0;
+            const isBulanIni = bIdx === bulanBerjalanIdx;
+            const merahTanggal1Sampai10 =
+              p.status === "Aktif" && isBulanIni && isTgl1Sampai10 && nominal === 0;
+
             let cls = "text-slate-400";
-            let txt = "-";
-            if (cell.lunas) {
-              cls = "bg-emerald-100 text-emerald-800 font-semibold";
-              txt = cell.nominal.toLocaleString("id-ID");
-            } else if (cell.tandaMerah) {
+            let txt = nominal > 0 ? nominal.toLocaleString("id-ID") : "-";
+
+            if (merahTanggal1Sampai10) {
               cls = "bg-rose-600 text-white font-bold";
-              txt = "TGL 1-10";
-            } else if (cell.nominal > 0) {
+            } else if (cell.lunas) {
+              cls = "bg-emerald-100 text-emerald-800 font-semibold";
+            } else if (nominal > 0) {
               cls = "bg-amber-100 text-amber-800";
-              txt = cell.nominal.toLocaleString("id-ID");
             }
+
             return `<td class="p-2 text-center border-l ${cls}">${txt}</td>`;
           }).join("");
 
@@ -799,6 +869,18 @@
         return showToast("Pilih pegawai dan isi nominal pembayaran terlebih dahulu.", "error");
       }
       sendPost({ action: "BAYAR_KAS", rowNumber, bulanMulai, nominalBayar, keterangan });
+    }
+
+    function submitMasukManual() {
+      const bulan = document.getElementById("masukBulan").value;
+      const nominal = Number(document.getElementById("masukNominal").value);
+      const keterangan = document.getElementById("masukKet").value;
+      if (nominal <= 0) {
+        return showToast("Isi nominal kas masuk lebih dari 0.", "error");
+      }
+      document.getElementById("masukNominal").value = "0";
+      document.getElementById("masukKet").value = "";
+      sendPost({ action: "INPUT_MASUK_MANUAL", bulan, nominal, keterangan });
     }
 
     function submitPengeluaran() {
